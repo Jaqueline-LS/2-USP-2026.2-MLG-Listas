@@ -16,23 +16,23 @@ font-size: 10pt
 lg: pt
 
 # Decomente se quiser um template bonitinho!
-# 
-header-includes:
-- \usepackage{xcolor}
-- \definecolor{azulime}{HTML}{1C3B6F}
-- \usepackage{hyperref}
-- \AtBeginDocument{\hypersetup{colorlinks=true, urlcolor=azulime,linkcolor=azulime, citecolor=azulime}}
-- \usepackage{fancyhdr}
-- \usepackage{graphicx}
-- \pagestyle{fancy}
-- \fancyhf{}
-- \fancyhead[R]{\includegraphics[width=2.5cm]{logo.png}}
-- \fancyfoot[R]{\thepage}
-- \renewcommand{\headrulewidth}{0pt}
-- \renewcommand{\footrulewidth}{0pt}
-- \usepackage{titling}
-- \pretitle{\begin{center}\includegraphics[width=4cm]{logo.png}\\[1cm]}
-- \posttitle{\end{center}\thispagestyle{empty}\setcounter{page}{1}}
+# # 
+# header-includes:
+# - \usepackage{xcolor}
+# - \definecolor{azulime}{HTML}{1C3B6F}
+# - \usepackage{hyperref}
+# - \AtBeginDocument{\hypersetup{colorlinks=true, urlcolor=azulime,linkcolor=azulime, citecolor=azulime}}
+# - \usepackage{fancyhdr}
+# - \usepackage{graphicx}
+# - \pagestyle{fancy}
+# - \fancyhf{}
+# - \fancyhead[R]{\includegraphics[width=2.5cm]{logo.png}}
+# - \fancyfoot[R]{\thepage}
+# - \renewcommand{\headrulewidth}{0pt}
+# - \renewcommand{\footrulewidth}{0pt}
+# - \usepackage{titling}
+# - \pretitle{\begin{center}\includegraphics[width=4cm]{logo.png}\\[1cm]}
+# - \posttitle{\end{center}\thispagestyle{empty}\setcounter{page}{1}}
 ---
 
 
@@ -42,8 +42,14 @@ suppressMessages(library(robustbase)) #boxplot robusto
 cores <- c("#1C3B6F", "coral","#8FA9CC","#F5B1A4")
 paleta <- c("#6f1926", "#de324c", "#f4895f", "#f8e16f", "#95cf92", "#369acc", "#9656a2", "#cbabd1")
 suppressMessages(library("dplyr"))
-source("heat_residuals.txt")
 
+# pacotes para os gráficos de calor ggplot
+suppressMessages(library(ggplot2))
+suppressMessages(library(ggpointdensity))
+suppressMessages(library(viridis))
+
+source("heat_residuals.txt")
+source("heat_dispersao.R")
 
 ```
 
@@ -60,7 +66,7 @@ library(knitr)
 
 ```
 
-## Análise Descritiva
+## Análise descritiva
 
 A Figura 1 apresenta o comportamento da variável resposta e sua relação com as covariáveis do estudo. O gráfico de densidade mostra que a distribuição do valor mensal do aluguel apresenta assimetria à direita, indicando que a suposição de normalidade talvez não seja adequada. Como o valor do aluguel é sempre positivo uma distribuição gama pode se ajustar melhor aos dados. Em relação às covariáveis contínuas, o diagrama de dispersão entre aluguel e área útil mostra uma relação positiva aparentemente linear, além de um efeito de funil com maior dispersão para imóveis maiores. A relação com o ano de construção mostra um comportamento não linear, com estabilidade em imóveis antigos até 1960 e um forte crescimento a partir desta data. Por fim, a análise das variáveis categóricas evidencia que imóveis com aquecimento central possuem uma mediana de aluguel maior e concentram valores mais altos. E, por fim, a qualidade da localização tem um efeito positivo e progressivo sobre o valor do imóvel, as melhores localizações apresentam medianas mais elevadas, maior amplitude e mais outliers de aluguéis elevados.
 
@@ -431,109 +437,120 @@ par(mfrow = c(1, 1))
 
 # Exercício 3
 
-Observou-se 4380 indivíduos, com mais de 65 anos,
-atendidos através de um programa de saúde pública durante os anos de 1987-88. As variáveis coletadas são: (i) nvis (número de visitas ao médico), (ii) hosp (número de internações hospitalares), (iii) altacond (0:não, 1:sim), (iv) baixacond (0:não, 1:sim), (v) nucron (número de condições crônicas), (vi) gênero (0:feminino, 1:masculino), (vii) escol (escolaridade em anos de estudo) e (viii) seguro (seguro particular, 0:não, 1:sim). Quando altacond=0 e baixacond=0 tem-se condição média (casela de referência). O objetivo do estudo é explicar a demanda por serviços médicos por meio de modelos de regressão em que a resposta é o número de visitas ao médico e as demais variáveis como explicativas. 
 
 ```{r, echo=FALSE}
 visitas = read.table("dados2/visitas.txt", header=TRUE)
-attach(visitas)
-suppressMessages(visitas$altacond<-as.factor(altacond))
+suppressMessages(visitas$altacond<-as.factor(visitas$altacond))
+suppressMessages(visitas$baixacond<-as.factor(visitas$baixacond))
+suppressMessages(visitas$genero<-as.factor(visitas$genero))
+suppressMessages(visitas$seguro<-as.factor(visitas$seguro))
+levels(visitas$genero)<-c("F","M")
 
-suppressMessages(visitas$baixacond<-as.factor(baixacond))
-suppressMessages(visitas$genero<-as.factor(genero))
-suppressMessages(visitas$seguro<-as.factor(seguro))
-levels(genero)<-c("F","M")
+attach(visitas)
+
 ```
-## Análise descritva
-```{r, echo=FALSE, fig.height=7}
-par(mfrow=c(4,2), mar=c(5,4,1,2), cex.main=0.8, cex.lab=0.7, cex.axis=0.7)
+Observou-se 4380 indivíduos, com mais de 65 anos,
+atendidos através de um programa de saúde pública durante os anos de 1987-88. As variáveis coletadas são: (i) nvis (número de visitas ao médico), (ii) hosp (número de internações hospitalares), (iii) altacond (0:não, 1:sim), (iv) baixacond (0:não, 1:sim), (v) nucron (número de condições crônicas), (vi) gênero (0:feminino, 1:masculino), (vii) escol (escolaridade em anos de estudo) e (viii) seguro (seguro particular, 0:não, 1:sim). Quando altacond=0 e baixacond=0 tem-se condição média (casela de referência). O objetivo do estudo é explicar a demanda por serviços médicos por meio de modelos de regressão em que a resposta é o número de visitas ao médico e as demais variáveis como explicativas. 
+```{r, echo=FALSE, fig.width=7, fig.height=3}
+par(mfrow=c(2,4), mar=c(5,4,1,2), cex.main=0.8, cex.lab=0.7, cex.axis=0.7)
 
 plot(table(nvis),xlab="Visitas",ylab="Frequência")
 
-adjbox(split(nvis, altacond), names=levels(altacond), col=paleta[c(2,4)], main="", ylab="Número de visitas ao médico", xlab="Alta condição",pch=16)
+adjbox(split(nvis, altacond), names=levels(altacond), col=paleta[c(2,4)], main="", ylab="nvis", xlab="Alta condição",pch=16)
 
-adjbox(split(nvis, baixacond), names=levels(baixacond), col=paleta[c(2,4)], main="", ylab="Número de visitas ao médico", xlab="Baixa condição",pch=16)
+adjbox(split(nvis, baixacond), names=levels(baixacond), col=paleta[c(2,4)], main="", ylab="nvis", xlab="Baixa condição",pch=16)
 
-adjbox(split(nvis, genero), names=levels(genero), col=paleta[c(2,4)], main="", ylab="Número de visitas ao médico", xlab="Gênero",pch=16)
+adjbox(split(nvis, genero), names=levels(genero), col=paleta[c(2,4)], main="", ylab="nbis", xlab="Gênero",pch=16)
 
-adjbox(split(nvis, seguro), names=levels(seguro), col=paleta[c(2,4)], main="", ylab="Número de visitas ao médico", xlab="Seguro",pch=16)
+adjbox(split(nvis, seguro), names=levels(seguro), col=paleta[c(2,4)], main="", ylab="nvis", xlab="Seguro",pch=16)
 
-plot(escol, nvis, pch=16, xlab="Ecolaridade",
-     ylab="Número de visitas ao médico")
-lines(smooth.spline(escol, nvis, df=4), lwd=2, col="coral")
+plot.heat_dispersao(escol, nvis)
+plot.heat_dispersao(hosp, nvis)
+plot.heat_dispersao(nucron, nvis)
 
-plot(hosp, nvis, pch=16, xlab="Número de internações",
-     ylab="Número de visitas ao médico")
-lines(smooth.spline(hosp, tol=1e-6, nvis, df=4), lwd=2, col="coral")
-
-plot(nucron, nvis, pch=16, xlab="Número de doenças crônicas",
-     ylab="Número de visitas ao médico")
-lines(smooth.spline(nucron, nvis, df=4), lwd=2, col="coral")
-
-mtext("Figura 8: Gráficos das covariáveis e da resposta.", side = 1, line = -1, outer = TRUE, cex=0.8)
+mtext("Figura 8: Gráficos das covariáveis e da resposta.", side = 4, line = -1, outer = TRUE, cex=0.8)
 ```
 
-Na Figura 8 temos uma coleção de gráficos. No primeiro painel observamos a frequência dos número de visitas, a distribuição das visitas é assimétrica à direita. O estado de baixa condição e a contratação de seguro particular parecem estarem associadas a um aumento no número de visitas. Por outro lado, nota-se que indivíduos que apresentam alta condição apresentam uma mediana levemente menor, parecem estarem associados a uma redução no número de visitas. O mesmo pode ser dito a respeito do gênero feminino, apesar de serem mais dispersos parece ter uma mediana menor que o sexo masculino. Pelos diagramas de dispersão, a escolaridade não parece impactar no número de visitas ao médico. Além disso, número de internações e doenças crônicas parecem apresentar associações não lineares com a resposta.
+
+## Análise descritva
+
+Na Figura 8 temos uma coleção de gráficos. No primeiro painel observamos que a
+a frequência dos número de visita apresenta uma distribuição é assimétrica à direita. O estado de baixa condição e a contratação de seguro particular parecem estar associadas a um aumento no número de visitas. Por outro lado, nota-se que indivíduos que apresentam alta condição apresentam uma mediana levemente menor, ou seja, parecem estar associados a uma redução no número de visitas. O mesmo pode ser dito a respeito do gênero feminino, apesar dos valores serem mais dispersos, a categoria apresenta uma mediana levemente menor que a do sexo masculino. Pelos diagramas de dispersão, a escolaridade não parece impactar no número de visitas ao médico. Além disso, número de internações e doenças crônicas parecem apresentar associações não lineares com a resposta.
 
 ### Modelo Poisson
 
-O ajuste inicial considerou todas as covariáveis e a seleção via *StepGAIC* as manteve com AIC = 32565.15.
+O ajuste inicial considerou todas as covariáveis e a seleção via *StepGAIC* manteve todas com um AIC de 32565.15.
 \begin{align*}
-&(1)\ nvis_i \overset{ind}{\sim} Poisson(\mu_i),\ i= 1, \cdots, 4380 \\
-&(2) log(\mu_i) = 1.055480 +  0.152149  hosp_i  -0.368844 altacond.1_i + 0.226855 baixacond.1_i + 0.147650   nucron_i -0.134643_M + 0.020791  escol_i +  0.200485 seguro_i
+&(1) nvis_i \overset{ind}{\sim} Poisson(\mu_i),\ i= 1, \cdots, 4380 \\
+&(2) log(\mu_i) = 1.055480 +  0.152149 hosp_i  -0.368844 altacond.1_i +0.226855 baixacond.1_i\\
+& + 0.147650   nucron_i -0.134643 M_i + 0.020791  escol_i +  0.200485 seguro_i
 \end{align*}
-Todas são significativas ao nível de significancia de 5%.
+Todas foram significativas ao nível de significancia de 5%.
 
 
 #### Análise de resíduos
-```{r, echo=FALSE, fig.height=3, warning=FALSE}
-fit1.visitas = gamlss(nvis~., family=PO, data=visitas)
-fit2.visitas = stepGAIC(fit1.visitas, trace = F) 
-summary(fit2.visitas)
+```{r, echo=FALSE, fig.height=2, warning=FALSE,  message=FALSE}
+suppressMessages(fit1.visitas <- gamlss(nvis~., family=PO, data=visitas, trace=F))
+suppressMessages(fit2.visitas <- stepGAIC(fit1.visitas, trace = F))
+# summary(fit2.visitas)
 # plot(fit2.visitas)
 heat_residuals(fit2.visitas,R=50)
 mtext("Figura 9: Gráficos de calor dos resíduos.", side = 4, line = 2, outer = TRUE, cex=0.7)
-
 ```
-O painel (a) não apresenta uma distribuição uniforme de pontos, já era esperado, pois a na Poisson a média é igual a variância. Já no painel (b) não temos indicativos que violam a suposição de independência do modelo. Pelo painel (c) observamos um problema de sobredispersão, ou seja, a Poisson não foi capaz de acomodar todos os pontos.
+O painel (a) apresenta um padrão não linear dos resíduos pelo valor ajustado, talvez seja interessante incluir  *hosp* e *nucron* de forma não linear. Já no painel (b) não temos indicativos que violam a suposição de independência do modelo. Pelo painel (c) observamos um problema de sobredispersão, ou seja, a Poisson não foi capaz de acomodar todos os pontos.
 
 ### Modelo Binomial Negativo
-O ajuste inicial com a distribuição Binomial Negativa também considerou todas as covariáveis e a seleção via *StepGAIC* as manteve todas com AIC = 23809.46.
- 
+O ajuste inicial com a distribuição Binomial Negativa também considerou todas as covariáveis, porém *hosp* e *nucron* foram incluídas por meio de P-splines. A seleção via *StepGAIC* manteve todas com AIC =  23739.15.
 \begin{align*}
-&(1)\ nvis_i \overset{ind}{\sim} Binomial(\mu_i, \nu),\ i= 1, \cdots, 4380, \ \nu = \frac{1}{\sigma} \\
-&(2) log(\mu_i) = 1.055480 +  0.152149  hosp_i  -0.368844 altacond.1_i + 0.226855 baixacond.1_i + 0.147650   nucron_i -0.134643_M + 0.020791  escol_i +  0.200485 seguro_i
-&(3) log(\sigma) = -0.28001
+&(1)\ nvis_i \overset{ind}{\sim} NBI(\mu_i, \nu),\ i= 1, \cdots, 4380, \ \nu = \frac{1}{\sigma} \\
+&(2) log(\mu_i) = 0.935362 + 0.195924 pb(hosp_i)   -0.328684 altacond.1_i + 0.287642 baixacond.1_i \\
+&+  0.171198 pb(nucron_i) -0.133501 M_i + 0.023544 escol_i +  0.216157 seguro_i\\
+&(3) log(\sigma) = -0.30867
 \end{align*}
 
 
-```{r}
-fit3.visitas = gamlss(nvis ~.,family=NBI, data=visitas)
-fit4.visitas = stepGAIC(fit3.visitas,direction="both")
-summary(fit4.visitas)
+```{r, echo=FALSE,warning=FALSE}
+suppressMessages(fit3.visitas <- gamlss(nvis~altacond+baixacond+genero+pb(hosp)+pb(nucron)+escol+seguro,family=NBI, data=visitas, trace=F))
+suppressMessages(fit4.visitas <- stepGAIC(fit3.visitas,direction="both", trace = F))
+#summary(fit4.visitas)
 ```
 
 #### Análise de resíduos
-```{r, echo=FALSE, fig.height=3, warning=FALSE}
-heat_residuals(fit4.visitas,R=100)
+```{r, echo=FALSE, fig.height=2, warning=FALSE}
+heat_residuals(fit4.visitas,R=50)
 mtext("Figura 10: Gráficos de calor dos resíduos.", side = 4, line = 2, outer = TRUE, cex=0.7)
-
 ```
+Comparado com o modelo Poisson, o modelo Binomial Negativo apresentou uma melhora nos resíduos. O painel (a) ficou melhor com a inclusão das covariáveis de forma não linear, mas ainda apresenta um padrão de funil que talvez possa ser resolvido modelando a dispersão. O painel (c) apresenta menos pontos utrapassando a banda, a distribuição Binomial Negativa se adequa melhor aos dados. Além da clara melhora nos resíduos, observamos uma redução no AIC que passou de 32565.15 para 23739.2.
 
-```{r}
-fit5.visitas = gamlss(nvis ~ ., ~ .,family=NBI,
-data=visitas)
-fit6.visitas = stepGAIC(fit5.visitas, what="sigma")
+### Modelo Binomial Negativo Duplo
 
-summary(fit6.visitas)
+O ajuste inicial considerou o mesmo modelo para a média e fizemos a seleção via *StepGAIC* considerando todas covariáveis de forma linear para modelar a dispersão. O algoritmo retirou apenas *altacond* e terminou com um AIC de 23554.3.
+\begin{align*}
+&(1)\ nvis_i \overset{ind}{\sim} NBI(\mu_i, \nu),\ i= 1, \cdots, 4380, \ \nu = \frac{1}{\sigma} \\
+&(2) log(\mu_i) = 0.969756 + 0.195693  pb(hosp_i) -0.312390 altacond.1_i + 0.196669 baixacond.1_i \\
+& +  0.169823  pb(nucron_i) -0.124887 M_i + 0.022895 escol_i +   0.193435  seguro_i \\
+&(3) log(\sigma) = 0.573486 -0.111531 hosp_i + 0.247486 baixacond.1_i -0.239669 nucron_i \\
+&+  0.201192 M_i -0.017993  escol_i   -0.497878  seguro_i  
+\end{align*}
+
+Todas covariáveis selecionadas são significativas ao nível de 5%.
+
+```{r, echo=FALSE, warning=FALSE, fig.height=2}
+fit5.visitas = gamlss(nvis~altacond+baixacond+genero+pb(hosp)+pb(nucron)+escol+seguro, ~ .,family=NBI,
+data=visitas, trace=F)
+fit6.visitas = stepGAIC(fit5.visitas, what="sigma", trace = F)
+
+#summary(fit6.visitas)
 heat_residuals(fit6.visitas, R=50)
+
 ```
 
 ```{r}
 #| echo: false
 #| message: false
 #| warning: false
-
+#| layout-ncol: 2
+#| tbl-cap: ["Estimativas e razão de médias", "Estimativas e razão de coeficientes de variação"]
 coef_mu <- coef(fit6.visitas, what="mu")
 ic_mu <- confint(fit6.visitas, what="mu")
 
@@ -544,15 +561,7 @@ tabela_razao_medias <- data.frame(
   IC_95_Sup = exp(ic_mu[,2])
 )
 
-knitr::kable(tabela_razao_medias, caption = "Estimativas e razão de médias")
-
-```
-
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
+knitr::kable(tabela_razao_medias, caption = "Estimativas e razão de médias") 
 coef_sigma <- coef(fit6.visitas, what = "sigma")
 ic_sigma <- confint(fit6.visitas, what = "sigma")
 
@@ -567,17 +576,16 @@ knitr::kable(tabela_sigma, caption = "Estimativas e razão de coeficientes de va
 
 ```
 
-```{r, fig.height=6, fig.width=6}
+```{r, fig.height=4, fig.width=8}
 #| echo: false
 #| message: false
 #| warning: false
-par(mfcol = c(4, 2), mar = c(4, 4, 2, 1), oma = c(0, 0, 3, 0))
+par(mfcol = c(2, 4), mar = c(4, 4, 2, 1), oma = c(0, 0, 3, 0))
 term.plot(fit6.visitas, what = "mu",ask = FALSE, se = TRUE)
 mtext("Efeitos Média", side = 3, outer = TRUE, line = 1, adj = 0.25, cex = 1.2, font = 2)
-par(mfcol = c(4, 2), mar = c(4, 4, 2, 1), oma = c(0, 0, 3, 0))
+par(mfcol = c(2, 4), mar = c(4, 4, 2, 1), oma = c(0, 0, 3, 0))
 term.plot(fit6.visitas, what = "sigma", ask = FALSE, se = TRUE)
 mtext("Efeitos Dispersão", side = 3, outer = TRUE, line = 1, adj = 0.75, cex = 1.2, font = 2)
-
 par(mfrow = c(1, 1), oma = c(0, 0, 0, 0))
 mtext("Figura 2: Efeitos parciais.", side =1, line = -1, outer = TRUE, cex=0.8)
 
