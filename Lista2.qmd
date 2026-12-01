@@ -759,6 +759,11 @@ Com esse modelo a interação se mostrou não significativa. Os coeficientes ass
 fit4.milk = glmgee(protein ~ Diet + Time + I(Time^2) + Diet*
 Time, id = Cow, family = Gamma("log"),
 corstr="AR-M-dependent(3)", data=Milk)
+
+residuals(
+  fit3.milk,
+  plot.it = TRUE
+)
 # 
 # summary(fit4.milk)
 # QIC(fit4.milk)
