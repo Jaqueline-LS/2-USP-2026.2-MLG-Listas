@@ -750,7 +750,7 @@ Ajustamos três modelos log-linear EEG-gama com a configuração
 \begin{align*}
 &(1) proteina_{ij} \sim Gama(\mu_{ij}, \phi),\ i= 1, \cdots, 79 e j=1,\cdots,19\\
 &(2) log(\mu_i) =  +   dieta.l+b_{ij} + dieta.l_{ij} + time_{ij} + (time_{ij})^2 \\
-& + dieta.l+b_{ij}\times time_{ij} + dieta.l_{ij}\times time_{ij}
+& + dieta.l+b_{ij}\times time_{ij} + dieta.l_{ij}\times time_{ij}\\
 &(3) Corr(proteina_{ij}, proteina_{ij'}) = \rho_{ijj'}, determinada por um AR(3).
 \end{align*}
 
