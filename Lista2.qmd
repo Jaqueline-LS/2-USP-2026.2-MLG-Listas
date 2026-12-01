@@ -705,6 +705,9 @@ A dieta é a mesma durante as semanas para uma mesma vaca.($dieta.l+b_{ij}=dieta
 fit1.milk <- glmgee(protein ~ Diet + Time + I(Time^2), id = Cow, family = Gamma("log"), corstr="AR-M-dependent(1)", data=Milk)
 #summary(fit1.milk)
 
+
+
+
 fit2.milk <- glmgee(protein ~ Diet + Time + I(Time^2), id = Cow, family = Gamma("log"), corstr="AR-M-dependent(2)", data=Milk)
 #summary(fit2.milk)
 
@@ -762,7 +765,8 @@ corstr="AR-M-dependent(3)", data=Milk)
 
 residuals(
   fit3.milk,
-  plot.it = TRUE
+  plot.it = TRUE,
+  type="pearson"
 )
 # 
 # summary(fit4.milk)
