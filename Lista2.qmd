@@ -57,7 +57,7 @@ suppressMessages(library(FSA))
 suppressMessages(library(gridExtra))
 suppressMessages(library(glmtoolbox))
 
-
+source("residuogama_gee.R")
 
 source("heat_residuals.txt")
 source("heat_dispersao.R")
@@ -81,7 +81,7 @@ library(knitr)
 
 A Figura 1 apresenta o comportamento da variável resposta e sua relação com as covariáveis do estudo. O gráfico de densidade mostra que a distribuição do valor mensal do aluguel apresenta assimetria à direita, indicando que a suposição de normalidade talvez não seja adequada. Como o valor do aluguel é sempre positivo uma distribuição gama pode se ajustar melhor aos dados. Em relação às covariáveis contínuas, o diagrama de dispersão entre aluguel e área útil mostra uma relação positiva aparentemente linear, além de um efeito de funil com maior dispersão para imóveis maiores. A relação com o ano de construção mostra um comportamento não linear, com estabilidade em imóveis antigos até 1960 e um forte crescimento a partir desta data. Por fim, a análise das variáveis categóricas evidencia que imóveis com aquecimento central possuem uma mediana de aluguel maior e concentram valores mais altos. E, por fim, a qualidade da localização tem um efeito positivo e progressivo sobre o valor do imóvel, as melhores localizações apresentam medianas mais elevadas, maior amplitude e mais outliers de aluguéis elevados.
 
-```{r echo=FALSE, fig.align='center', fig.height=4, fig.width=7}
+```{r echo=FALSE, fig.align='center', fig.height=4, fig.width=8}
 #| message: false
 #| warning: false
 data(rent)
@@ -689,64 +689,134 @@ grid.arrange(p2, p3, p4, p5, nrow=2)
 ```
 Pelos paineis da Figura 12, a dieta baseada apenas em cevada parece estar associada a uma maior concentração de proteína no leite. Além disso, com o passar das semanas a diferença parece aumentar entre as quantidades médias semanais de proteína sob as três dietas, pois nas semanas iniciais temos uma sobreposição dos intervalos enquanto que para a semana 20 os intervalos são disjuntos. 
 
-## Ajuste do Modelo 
+## Modelo log-linear EEG-gama 
+Ajustamos três modelos log-linear EEG-gama com a configuração
 \begin{align*}
-&(1) proteina_{ij} \sim Gama(\mu_{ij}, \phi),\ i= 1, \cdots, 79 e j=1,\cdots,19\\
-&(2) log(\mu_i) =  +   dieta2_{ij} + dieta3_{ij} + time_{ij} + (time_{ij})^2
+&(1) proteina_{ij} \sim Gama(\mu_{ij}, \phi),\ i= 1, \cdots, 79 e j=1,\cdots,19\\, \hat{phi}=\frac{1}{\hat{sigma^2}}=116.4144 
+&(2) log(\mu_i) =  +   dieta.l+b_{ij} + dieta.l_{ij} + time_{ij} + (time_{ij})^2 \\
+&(3) Corr(proteina_{ij}, proteina_{ij'}) = \rho_{ijj'}.
 \end{align*}
-
+O que mudou de um modelo para o outro foi a estrutura de correlação, consideramos AR(1), AR(2) e AR(3).
 
 OBS.: Nem todas as vacas foram medidas todas as semanas, as últimas semanas, por exemplo, contaram com aproximadamente metade das vacas ($N=1337$).
-A dieta é a mesma durante as semanas para uma mesma vaca.($dieta2_{ij}=dieta2_{i}, \forall j$)
+A dieta é a mesma durante as semanas para uma mesma vaca.($dieta.l+b_{ij}=dieta.l+b_{i}, \forall j$ e $dieta.l_{ij}=dieta.l_{i}, \forall j$)
 
 ```{r, echo=FALSE, message=FALSE, warning=FALSE}
 fit1.milk <- glmgee(protein ~ Diet + Time + I(Time^2), id = Cow, family = Gamma("log"), corstr="AR-M-dependent(1)", data=Milk)
-summary(fit1.milk)
+#summary(fit1.milk)
 
 fit2.milk <- glmgee(protein ~ Diet + Time + I(Time^2), id = Cow, family = Gamma("log"), corstr="AR-M-dependent(2)", data=Milk)
-summary(fit1.milk)
+#summary(fit2.milk)
 
 fit3.milk <- glmgee(protein ~ Diet + Time + I(Time^2), id = Cow, family = Gamma("log"), corstr="AR-M-dependent(3)", data=Milk)
-summary(fit1.milk)
-
-
-QIC(fit1.milk, fit2.milk, fit3.milk)
-
-model<-fit1.milk
-source("codes_qqplot_milk.txt")
-
-model<-fit2.milk
-source("codes_qqplot_milk.txt")
-
-model<-fit3.milk
-source("codes_qqplot_milk.txt")
-
-qqplot_quant_gee(ajuste)
-
-
-cd = cooks.distance(fit3.milk, method="full",level="clusters")
-plot(cd,pch=16,xlab="Animal", ylab="Distância de Cook",cex=2,
-cex.lab=1.5, cex.axis=1.5)
-cut = mean(cd) + 3*sd(cd)
-abline(cut,0,lty=2,lwd=2)
-identify(cd,cex=2,n=5).
-
+#summary(fit3.milk)
 ```
 
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+qqplot_quant_gee(fit1.milk)
+heat_residuals(fit3.milk, R=1)
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+qqplot_quant_gee(fit2.milk)
+heat_residuals(fit2.milk, R=1)
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+qqplot_quant_gee(fit3.milk)
+heat_residuals(fit3.milk, R=1)
+```
+Para os três modelos os resíduos estão bons. A distribuição Gamma parece adequada. Além disso, os resíduos pelos valores ajustados não apresentam nenhum padrão.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# cd = cooks.distance(fit2.milk, method="full",level="clusters")
+# plot(cd,pch=16,xlab="Animal", ylab="Distância de Cook",cex=1,
+# cex.lab=0.8, cex.axis=0.8)
+# cut = mean(cd) + 3*sd(cd)
+# abline(cut,0,lty=2,lwd=2)
+# identify(cd,cex=1,n=5)
+QIC(fit1.milk, fit2.milk, fit3.milk)
+
+```
+Pela distância de cook apenas a observação 59 parece influenciar nas estimativas dos três modelos. Como os três modelos apresentam resíduos parecidos, vamos escolher aquele que apresenta o melhor valor para o critério QIC. Dessa forma, o modelo escolhido foi o com estrutura de correlção AR(3). 
+
+Agora vamos considerar um modelo com interação
+
+## Modelo log-linear EEG-gama 
+Ajustamos três modelos log-linear EEG-gama com a configuração
+\begin{align*}
+&(1) proteina_{ij} \sim Gama(\mu_{ij}, \phi),\ i= 1, \cdots, 79 e j=1,\cdots,19\\
+&(2) log(\mu_i) =  +   dieta.l+b_{ij} + dieta.l_{ij} + time_{ij} + (time_{ij})^2 \\
+& + dieta.l+b_{ij}\times time_{ij} + dieta.l_{ij}\times time_{ij}
+&(3) Corr(proteina_{ij}, proteina_{ij'}) = \rho_{ijj'}, determinada por um AR(3).
+\end{align*}
+
+Com esse modelo a interação se mostrou não significativa. Os coeficientes associados a  $dieta.l+b_{ij}\times time_{ij}$ e  $dieta.l_{ij}\times time_{ij}$ não são significativos ao nível de 5% seus respectivos valores-são *0.35661* e *0.10401*.
 ```{r}
 fit4.milk = glmgee(protein ~ Diet + Time + I(Time^2) + Diet*
 Time, id = Cow, family = Gamma("log"),
 corstr="AR-M-dependent(3)", data=Milk)
-
-model<-fit4.milk
-source("codes_qqplot_milk.txt")
-
-coefficients(fit4.milk)
+# 
+# summary(fit4.milk)
+# QIC(fit4.milk)
+# qqplot_quant_gee(fit4.milk)
+# heat_residuals(fit4.milk, R=1)
+# coefficients(fit4.milk)
 ```
+
+Para o ajuste escolhido apresentar as curvas ajustadas para o valor
+esperado da quantidade de proteína no leite para cada dieta. Comentar.
+Apresentar também as estimativas ρˆ e σˆ2.
+
+
 ```{r}
+time <- c(1:19)
 
+covariaveis <- expand.grid(Diet = levels(Diet),
+  Time = time,
+  Time.2=time^2
+)
+
+predito<-predict(fit3.milk,what="mu", newdata=covariaveis , type="response", data=Milk)
+
+milk.novo<-cbind(covariaveis,predito)
+
+grupos<-milk.novo |>
+  group_by(Diet) |>
+  dplyr::group_rows()
+
+par(cex.main=0.7, cex.axis=0.5, cex.lab=0.7) 
+plot(milk.novo[grupos[[1]],]$Time, milk.novo[grupos[[1]],]$fit, pch=17, 
+     lwd=3, col=paleta[1], xlab="Time", ylab="Proteínas", ylim=c(3,4), xaxt="n")
+axis(side = 1, at = seq(1, 19, by = 1))
+for(i in 2:3)
+{
+  points(milk.novo[grupos[[i]],]$Time, milk.novo[grupos[[i]],]$fit, type="p",pch=c(14,8,15)[i], col=paleta[i+3], xlab="Time", ylab="Proteínas")
+}
+
+nomes.grupos<-lapply(grupos, FUN=function(x)paste0(milk.novo[x[1],1]))
+legend("topright", legend=nomes.grupos,col=paleta[c(1,5,6)], cex=0.8, bty = "n", pch=c(17,8,15))
+mtext("Figura : Gráfico o comportamento médio da concentração de proteína ajustada segundo as três dietas", side = 3, line = -3, outer = TRUE, cex = 0.7)
+
+
+R_hat <- fit4.milk$R
+
+# 2. Os valores de rho_1, rho_2 e rho_3 estão logo na primeira linha da matriz:
+rho1_hat <- R_hat[1, 2]  # correlação de lag 1
+rho2_hat <- R_hat[1, 3]  # correlação de lag 2
+rho3_hat <- R_hat[1, 4]  # correlação de lag 3
 ```
+## Modelo final
 
+\begin{align*}
+&(1) proteina_{ij} \sim Gama(\mu_{ij}, \phi),\ i= 1, \cdots, 79 e j=1,\cdots,19\\
+&(2) log(\mu_i) =  +   dieta.l+b_{ij} + dieta.l_{ij} + time_{ij} + (time_{ij})^2 \\
+&(3) Corr(proteina_{ij}, proteina_{ij'}) = \rho_{ijj'}.
+\end{align*}
+O que mudou de um modelo para o outro foi a estrutura de correlação, consideramos AR(1), AR(2) e AR(3).
 
 
 # Declaração de contribuição
